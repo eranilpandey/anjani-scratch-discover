@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#142c3b">
+<title>Anjani Enterprises | Scratch & Discover</title>
+<style>
+:root{--navy:#142c3b;--gold:#e8bd68;--cream:#fff9ec;--ink:#17232b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(145deg,#f7f1e5,#e8edf0);color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 16px;text-align:center;border-bottom:4px solid var(--gold)}
+header h1{font-size:clamp(22px,5vw,34px);letter-spacing:2px;margin:0}
+header p{margin:8px 0 0;color:#e9d7b5}
+main{max-width:760px;margin:28px auto;padding:0 16px}
+.panel{background:white;border-radius:22px;padding:22px;box-shadow:0 12px 35px #142c3b18;text-align:center}
+h2{margin:4px 0 8px;color:var(--navy)}.muted{color:#66737a;line-height:1.5}
+.card-wrap{position:relative;width:min(100%,440px);height:220px;margin:22px auto 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#fff3d7,#f7dfaa);border:2px solid #d9b56b}
+.prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#573b0a}
+.prize strong{font-size:30px;margin:8px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button{border:0;border-radius:999px;background:var(--navy);color:white;padding:13px 22px;font-weight:bold;font-size:15px;cursor:pointer;margin:6px}
+button.secondary{background:#e8edf0;color:var(--navy)}button:focus{outline:3px solid var(--gold);outline-offset:3px}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.stat{background:#f4f6f7;border-radius:12px;padding:12px 18px;min-width:130px}
+.stat b{display:block;font-size:22px;color:var(--navy);margin-top:4px}
+.notice{font-size:13px;background:#fff8e8;border:1px solid #ead5a7;padding:12px;border-radius:12px;text-align:left;line-height:1.5;margin-top:18px}
+footer{text-align:center;color:#68757b;font-size:12px;padding:22px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ANJANI ENTERPRISES</h1>
+  <p>SCRATCH &amp; DISCOVER · A FREE DIGITAL GAME</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Your Surprise Awaits!</h2>
+    <p class="muted">Scratch the silver panel with your finger or mouse to reveal your surprise.</p>
+    <div class="stats">
+      <div class="stat">Your points<b id="points">0</b></div>
+      <div class="stat">Cards revealed<b id="count">0</b></div>
+    </div>
+    <div class="card-wrap" aria-label="Scratch card">
+      <div class="prize">
+        <span>YOUR DIGITAL REWARD</span>
+        <strong id="reward">✨ 10 POINTS ✨</strong>
+        <span id="message">Great discovery!</span>
+      </div>
+      <canvas id="cover" aria-label="Scratch here to reveal the reward"></canvas>
+    </div>
+    <button id="newCard">New free card</button>
+    <button class="secondary" id="reset">Reset points</button>
+    <p class="muted" id="status" aria-live="polite">Scratch the panel to reveal your reward.</p>
+    <div class="notice"><b>Important:</b> This demo is free-to-play. Points are for entertainment only and have no cash value. There are no paid entries, bets, cash prizes, or withdrawals.</div>
+  </section>
+</main>
+<footer>© <span id="year"></span> Anjani Enterprises · Entertainment demo</footer>
+<script>
+const canvas=document.getElementById('cover'),ctx=canvas.getContext('2d');
+const pointsEl=document.getElementById('points'),countEl=document.getElementById('count');
+const rewardEl=document.getElementById('reward'),messageEl=document.getElementById('message');
+const statusEl=document.getElementById('status');
+let points=0,count=0,drawing=false,revealed=false;
+function setupCanvas(){
+ const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.globalCompositeOperation='source-over';
+ const g=ctx.createLinearGradient(0,0,rect.width,rect.height);
+ g.addColorStop(0,'#d5d9dc');g.addColorStop(.5,'#f8fafb');g.addColorStop(1,'#aeb7bd');
+ ctx.fillStyle=g;ctx.fillRect(0,0,rect.width,rect.height);
+ ctx.fillStyle='#34434c';ctx.font='bold 21px Arial';ctx.textAlign='center';
+ ctx.fillText('SCRATCH HERE',rect.width/2,rect.height/2-4);
+ ctx.font='14px Arial';ctx.fillText('Use your finger or mouse',rect.width/2,rect.height/2+23);
+ ctx.globalCompositeOperation='destination-out';
+}
+function newCard(){
+ revealed=false;
+ const rewards=[5,10,15,20,25];
+ const r=rewards[Math.floor(Math.random()*rewards.length)];
+ rewardEl.textContent='✨ '+r+' POINTS ✨';messageEl.textContent='Thanks for playing!';
+ newCard.currentReward=r;
+ setupCanvas();statusEl.textContent='Scratch the panel to reveal your reward.';
+}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function scratch(e){
+ if(!drawing||revealed)return;
+ const p=pos(e);ctx.beginPath();ctx.arc(p.x,p.y,19,0,Math.PI*2);ctx.fill();
+ checkProgress();
+}
+function checkProgress(){
+ const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+ let clear=0;for(let i=3;i<data.length;i+=4)if(data[i]===0)clear++;
+ if(clear/(data.length/4)>.42)reveal();
+}
+function reveal(){
+ if(revealed)return;revealed=true;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ points+=newCard.currentReward;count++;
+ pointsEl.textContent=points;countEl.textContent=count;
+ statusEl.textContent='You discovered '+newCard.currentReward+' digital points!';
+}
+canvas.addEventListener('pointerdown',e=>{drawing=true;canvas.setPointerCapture(e.pointerId);scratch(e)});
+canvas.addEventListener('pointermove',scratch);
+canvas.addEventListener('pointerup',()=>drawing=false);
+canvas.addEventListener('pointercancel',()=>drawing=false);
+document.getElementById('newCard').addEventListener('click',newCard);
+document.getElementById('reset').addEventListener('click',()=>{points=0;count=0;pointsEl.textContent=0;countEl.textContent=0;newCard();statusEl.textContent='Points reset. Enjoy a new free card!'});
+document.getElementById('year').textContent=new Date().getFullYear();
+newCard();window.addEventListener('resize',setupCanvas);
+</script>
+</body>
+</html>
